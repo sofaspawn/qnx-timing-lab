@@ -1,0 +1,10 @@
+# Example policy. All limits are inclusive and expressed in nanoseconds.
+version: 1
+tolerance_pct: 10
+tests:
+  jitter:
+    p999: 1000000
+  ipc:
+    p999: 1000000
+  inversion:
+    p999: 5000000
