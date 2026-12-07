@@ -20,4 +20,6 @@ test: build/linux/test-core
 	./build/linux/test-core
 
 clean:
-	$(RM) -r build/linux
+	$(RM) -r build/linux out/qnx-x86_64 out/qnx-aarch64
+
+include build/qnx/targets.mk

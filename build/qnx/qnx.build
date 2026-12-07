@@ -1,0 +1,3 @@
+# Include in the board's bootable IFS buildfile. Export QTL_AGENT_DIR as the
+# absolute path of the directory containing the matching cross-built agent.
+[search=${QTL_AGENT_DIR} perms=0755] /proc/boot/qtl-agent=qtl-agent
