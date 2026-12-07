@@ -18,9 +18,9 @@ int test_jitter(measurement *m);
 int test_ipc(measurement *m);
 int test_inversion(measurement *m);
 typedef struct stress_group stress_group;
-int stress_start(stress_group **out, int level);
+int stress_start(stress_group **out, int level, int below_priority);
 int stress_error(stress_group *g);
 void stress_stop(stress_group *g);
 /* control waits up to timeout_ms; 0 = continue, 1 = stop, -1 = bad frame, -2 = EOF */
-void run_measurement(FILE *out, const run_config *cfg, int (*control)(void *,int), void *arg);
+void run_measurement(FILE *out, const run_config *cfg, int (*control)(void *, int), void *arg);
 #endif

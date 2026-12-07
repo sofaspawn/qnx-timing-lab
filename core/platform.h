@@ -24,6 +24,9 @@ int plat_set_rt_priority(int priority); /* calling thread, FIFO */
 int plat_pin_current(unsigned cpu); /* common CPU for inversion participants */
 int plat_first_allowed_cpu(unsigned *cpu);
 int plat_thread_create(plat_thread_t **out, void *(*entry)(void *), void *arg);
+/* Start a load worker below the lowest measurement participant. */
+int plat_background_thread_create(plat_thread_t **out, void *(*entry)(void *),
+                                  void *arg, int below_priority);
 int plat_thread_join(plat_thread_t *thread);
 
 /* Absolute first deadline on the plat_now_ns clock. Each wait returns the
