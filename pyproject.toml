@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qnx-timing-lab"
+version = "0.1.0"
+description = "Collect and evaluate QNX Timing Lab latency measurements"
+requires-python = ">=3.10"
+dependencies = ["fastapi", "uvicorn[standard]", "pyyaml"]
+license = "Apache-2.0"
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+qtl = "qtl.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["host"]
+
+[tool.setuptools.package-data]
+qtl = ["default.yaml", "server/static/*.html", "server/static/*.js", "server/static/*.css"]
+
+[tool.pytest.ini_options]
+pythonpath = ["host"]
+testpaths = ["tests/py"]

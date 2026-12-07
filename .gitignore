@@ -1,0 +1,10 @@
+/.venv/
+/runs/
+/build/linux/
+/build/qnx-*/
+/dist/
+*.egg-info/
+__pycache__/
+.pytest_cache/
+*.pyc
+/build/lib/
