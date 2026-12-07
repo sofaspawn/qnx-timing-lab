@@ -1,0 +1,26 @@
+name: Linux verification
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install '.[test]'
+      - run: make linux test
+      - run: python -m pytest -q
+      - name: Exercise the installed host and FIFO agent
+        shell: bash
+        run: |
+          sudo build/linux/qtl-agent --bind 127.0.0.1 &
+          agent=$!
+          trap 'sudo kill "$agent" || true' EXIT
+          for i in {1..30}; do
+            if (echo > /dev/tcp/127.0.0.1/7878) 2>/dev/null; then break; fi
+            sleep 0.2
+          done
+          python scripts/validate_target.py linux localhost --duration-s 2 --out "$RUNNER_TEMP/qtl"
