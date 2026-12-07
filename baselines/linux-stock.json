@@ -1,0 +1,12 @@
+{
+  "source": "evidence/linux/run-20261207T095922896686Z-jitter.jsonl",
+  "start": {
+    "test": "jitter",
+    "period_us": 1000,
+    "priority": 50,
+    "stress": 1,
+    "duration_s": 30,
+    "type": "start"
+  },
+  "p999": 491519
+}

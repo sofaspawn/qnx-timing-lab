@@ -1,0 +1,4 @@
+run-20261207T095922896686Z-jitter.jsonl  linux 6.18.65-1-lts x86_64 preempt_rt=unknown stress=1 count=29997 p999_ns=491519 max_ns=1324391 misses=2
+run-20261207T095922896686Z-ipc.jsonl  linux 6.18.65-1-lts x86_64 preempt_rt=unknown stress=1 count=3279059 p999_ns=40959 max_ns=3043295 misses=0
+run-20261207T095922896686Z-inversion-pi-off.jsonl  linux 6.18.65-1-lts x86_64 preempt_rt=unknown stress=1 count=226610 p999_ns=294911 max_ns=1156743 misses=0
+run-20261207T095922896686Z-inversion-pi-on.jsonl  linux 6.18.65-1-lts x86_64 preempt_rt=unknown stress=1 count=229559 p999_ns=45055 max_ns=753031 misses=0

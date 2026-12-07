@@ -24,3 +24,7 @@ jobs:
             sleep 0.2
           done
           python scripts/validate_target.py linux localhost --duration-s 2 --out "$RUNNER_TEMP/qtl"
+      - name: Replay the recorded Linux jitter baseline
+        run: |
+          run=$(python -c 'import json; print(json.load(open("baselines/linux-stock.json"))["source"])')
+          qtl check "$run" --baseline baselines/linux-stock.json
