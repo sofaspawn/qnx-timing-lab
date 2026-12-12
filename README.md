@@ -4,14 +4,42 @@
 
 QNX Timing Lab (`qtl`) is a latency profiling and regression tool for QNX 8.0 and Linux. A small C agent measures periodic wake-up jitter, synchronous IPC round trips, and priority inversion. A Python host streams summaries, retains replayable runs, evaluates service-level objectives (SLOs), and generates a self-contained timing certificate.
 
-## Run on Linux
+**[Download the offline dashboard](https://raw.githubusercontent.com/sofaspawn/qnx-timing-lab/main/evidence/linux/dashboard.html)** and open the saved HTML in a browser. If you see source text, use **Save link as**. The [dashboard](evidence/linux/dashboard.html) includes all four Linux recordings. No server or target is required.
 
-Use a Linux target with a C11 compiler, POSIX threads, and permission to run FIFO threads. The Python host requires Python 3.10 or later and can run separately on Linux or macOS.
+![Offline replay of the Linux timing measurements](evidence/linux/dashboard.png)
+
+**Verification status** — Linux measurements and host replay are available. The QNX 8.0 cross-build and target run remain unverified.
+
+## Replay the demo on Linux or macOS
+
+Use Python 3.10 or later. From a fresh checkout, run the following commands.
+
+```sh
+git clone https://github.com/sofaspawn/qnx-timing-lab.git
+cd qnx-timing-lab
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+scripts/demo_run.sh
+```
+
+Open `out/demo/dashboard.html` and `out/demo/certificate.html`. The final `FAIL baseline` is intentional. The demo halves a temporary reference to verify that a regression is caught. The [short codelab](docs/TUTORIAL.md) explains the results.
+
+To reproduce individual artifacts, use the recorded [agent revision](evidence/linux/CONTEXT.md) for these traces. The wire protocol does not provide a commit, so omit `--agent-commit` if the build is unknown.
+
+```sh
+qtl export evidence/linux/*.jsonl --output dashboard.html
+qtl compare evidence/linux/*inversion*.jsonl
+qtl check evidence/linux/*jitter*.jsonl --slo slo/default.yaml --baseline baselines/linux-stock.json
+qtl report evidence/linux/*jitter*.jsonl --output certificate.html --agent-commit 675d9088526ec4c5d1a94f93b8bfb01427d3ce56
+```
+
+## Optional live run on Linux
+
+Use a Linux target with a C11 compiler, POSIX threads, and permission to run FIFO threads. In the environment above, build and test the agent and host.
 
 ```sh
 make linux test
-python3 -m venv .venv
-. .venv/bin/activate
 python -m pip install '.[test]'
 python -m pytest -q
 sudo build/linux/qtl-agent --bind 127.0.0.1
@@ -43,7 +71,7 @@ The supplied SLO file is an example policy, not a measured baseline. A check use
 
 ## Recorded Linux results
 
-Each linked session ran for 30 seconds at stress level 1 on the same stock Linux KVM guest. These results describe one configuration. The [target configuration](evidence/linux/CONTEXT.md) records the kernel, host, agent revision and VM settings. The [jitter certificate](evidence/linux/certificate.html) can be opened offline.
+Each linked session ran for 30 seconds at stress level 1 on the same x86-64 KVM guest. The [target configuration](evidence/linux/CONTEXT.md) identifies stock Linux 6.18.65-1-lts without PREEMPT_RT. The runtime probe returned `unknown` because the guest lacked the sysfs flag. Host load was uncontrolled. See the [summary](evidence/linux/summary.txt) and [offline jitter certificate](evidence/linux/certificate.html).
 
 | Session | Samples | p99.9 (ns) | Max (ns) |
 |---|---:|---:|---:|
@@ -62,9 +90,17 @@ Stress level 0–3 controls how many lower-priority CPU, memory-touching, and IP
 
 ## Architecture
 
+```text
+Target                                      Host
+core/ tests → core/platform.h               qtl run → runs/*.jsonl
+                ├─ platform/linux/             ↑           ├─ check / compare
+                └─ platform/qnx/               │           ├─ report / export
+agent/main.c ───── NDJSON over TCP 7878 ───────┘           └─ serve → WebSocket → browser
+```
+
 The portable C core shares measurement logic across platform backends. OS-specific timer, scheduling, IPC, and mutex operations belong behind `core/platform.h`. The QNX backend supplies native message passing and pulse timers. The Linux backend uses a socket pair and absolute monotonic sleeps. The agent sends one NDJSON frame per TCP line and emits aggregate windows approximately every 250 ms; the host saves ordered frames so runs can be checked later.
 
-## Build and validate on QNX 8.0
+## Optional build and validation on QNX 8.0
 
 In a shell with the installed SDP 8.0 environment sourced, build with the `gcc_ntox86_64` variant for QEMU. The executable is written to `out/qnx-x86_64/qtl-agent`. For a provisioned AArch64 target, use `scripts/qnx_build.sh aarch64` (`gcc_ntoaarch64le`).
 
@@ -78,11 +114,11 @@ See [QNX build and deployment notes](docs/QNX_NOTES.md) for the executable, imag
 scripts/qnx_validate.sh HOST:7878
 ```
 
-Validation saves the full jitter, IPC and paired inversion sessions plus a compact summary under `evidence/qnx/` after all four sessions complete. The QNX cross-build and target run still require a licensed SDP and a provisioned guest. Linux CI runs the portable tests. A full QNX CI job requires a runner provisioned with the SDP and QEMU.
+Validation saves the full jitter, IPC and paired inversion sessions plus a compact summary under `evidence/qnx/` after all four sessions complete. Linux CI runs the portable tests. See [QNX notes](docs/QNX_NOTES.md) for opt-in CI on a self-hosted runner with a licensed SDP and QEMU.
 
 ## Where QNX is used
 
-The [QNX backend](platform/qnx/platform_qnx.c) implements the [platform contract](core/platform.h) for timekeeping, pulse timers, thread affinity, FIFO scheduling, native IPC and mutex priority inheritance. The [IPC measurement](core/test_ipc.c) times a synchronous request and reply through that interface. The [image snippet](build/qnx/qnx.build) packages the cross-built executable.
+The [QNX backend](platform/qnx/platform_qnx.c) implements the [platform contract](core/platform.h). See `plat_periodic_timer_*` for pulse timers, `plat_set_rt_priority` for FIFO scheduling and `plat_mutex_init` for priority inheritance. The [IPC measurement](core/test_ipc.c) times request and reply through `plat_ipc_*`, which uses `MsgSend`, `MsgReceive` and `MsgReply` on QNX. The [image snippet](build/qnx/qnx.build) packages the cross-built executable.
 
 ## License
 
