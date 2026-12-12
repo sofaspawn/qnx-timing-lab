@@ -3,12 +3,13 @@ import json
 import pytest
 
 from fake_agent import HELLO, START, agent, frames, line
+from qtl.analyze import upper_bound
 from qtl.cli import main
 from qtl.store import replay
 
 
-def save(tmp_path, messages):
-    path = tmp_path / "fixture.jsonl"
+def save(tmp_path, messages, name="fixture"):
+    path = tmp_path / f"{name}.jsonl"
     path.write_bytes(b"".join(line(f) for f in messages))
     return path
 
@@ -86,3 +87,56 @@ def test_report_escapes_wire_text(tmp_path):
     out = tmp_path / "report.html"
     assert main(["report", str(path), "--output", str(out)]) == 0
     assert "&lt;script&gt;" in out.read_text()
+
+
+def test_report_agent_revision(tmp_path):
+    path = save(tmp_path, [HELLO, START, *frames()])
+    out = tmp_path / "report.html"
+    args = ["report", str(path), "--output", str(out)]
+    assert main(args) == 0
+    assert "Agent commit unknown" in out.read_text()
+    assert main([*args, "--agent-commit", "abc1234"]) == 0
+    assert "Agent commit abc1234 (operator supplied)" in out.read_text()
+    assert main([*args, "--agent-commit", "<script>"]) == 2
+
+
+def save_run(directory, name, start=START, hello=HELLO, value=18):
+    messages = frames(start["test"])
+    for frame in messages:
+        frame.update(min=value, max=value, p50=value, p99=value, p999=value, p9999=value,
+                     buckets=[[upper_bound(value), 2]])
+    return save(directory, [hello, start, *messages], name)
+
+
+def test_compare_mixed_globs(tmp_path, capsys):
+    qnx = dict(HELLO, os="qnx", preempt_rt="na")
+    for target in (qnx, HELLO):
+        for mode in ("on", "off"):
+            start = dict(START, test="inversion", pi=mode)
+            save_run(tmp_path, target["os"] + mode, start, target)
+        save_run(tmp_path, target["os"], START, target, 9 if target is HELLO else 18)
+    assert main(["compare", str(tmp_path / "qnx*"), str(tmp_path / "linux*")]) == 0
+    text = capsys.readouterr().out
+    assert "inversion PI=on" in text and "inversion PI=off" in text
+    assert "qnx synthetic · kernel synthetic · PREEMPT_RT na" in text
+    assert "stress=0" in text and "p999" in text and "-9  -50.00%" in text
+    assert main(["compare", str(tmp_path / "qnxon.jsonl"), str(tmp_path / "linuxoff.jsonl")]) == 2
+
+
+def test_compare_pi_and_zero_reference(tmp_path, capsys):
+    start = dict(START, test="inversion")
+    save_run(tmp_path, "a", dict(start, pi="off"), value=0)
+    save_run(tmp_path, "b", dict(start, pi="on"))
+    assert main(["compare", str(tmp_path / "*.jsonl")]) == 0
+    text = capsys.readouterr().out
+    assert "off" in text and "on" in text and "+18" in text and "n/a" in text
+
+
+@pytest.mark.parametrize("key", ["stress", "duration_s", "period_us", "priority"])
+def test_compare_requires_matched_runs(tmp_path, capsys, key):
+    first = save_run(tmp_path, "a")
+    second = save_run(tmp_path, "b", dict(START, **{key: START[key] + 1}))
+    assert main(["compare", str(first), str(second)]) == 2
+    assert f"incompatible {key}" in capsys.readouterr().err
+    assert main(["compare", str(first)]) == 2
+    assert main(["compare", str(first), str(tmp_path / "missing*")]) == 2

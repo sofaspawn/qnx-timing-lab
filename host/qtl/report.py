@@ -2,6 +2,7 @@
 from datetime import datetime, timezone
 from html import escape
 from pathlib import Path
+import re
 
 from .analyze import RANKS
 
@@ -27,7 +28,12 @@ def distribution(result):
             f'{bins[-1][0]:,} ns · tallest bar {scale:,} samples</small>')
 
 
-def certificate(session, checks, source):
+def certificate(session, checks, source, agent_commit=None):
+    revision = "unknown (not recorded in protocol v1)"
+    if agent_commit is not None:
+        if not re.fullmatch(r"[a-fA-F0-9]{7,40}|[a-fA-F0-9]{64}", agent_commit):
+            raise ValueError("--agent-commit requires a Git commit hash (7–40 or 64 hex digits)")
+        revision = f"{agent_commit} (operator supplied)"
     target, start, result = session.hello, session.start, session.completed()
     verdict = "PASS" if all(limit.passed for limit in checks) else "FAIL"
     settings = " · ".join(f"{k} {start[k]}" for k in
@@ -53,4 +59,5 @@ overflow-wrap:anywhere}}@media print{{body{{margin:0 auto;font-size:11pt}}}} </s
 {result['elapsed_ns'] / 1e9:.3f} s elapsed</p>
 <h2>Latency distribution (ns)</h2>{stats}{distribution(result)}
 <h2>Service-level objective</h2>{limits}
-<footer>Source {escape(Path(source).name)}<br>Certificate generated {generated}</footer></html>"""
+<footer>Source {escape(Path(source).name)}<br>Agent commit {revision}
+<br>Certificate generated {generated}</footer></html>"""

@@ -5,6 +5,7 @@ import sys
 
 from .analyze import TESTS, validate_start
 from .client import collect, endpoint
+from .compare import comparison
 from .report import certificate
 from .slo import evaluate, load_baseline, load_policy
 from .store import new_log, replay
@@ -29,6 +30,14 @@ def parser():
         cmd.add_argument("--baseline", type=Path)
         if name == "report":
             cmd.add_argument("--output", type=Path, required=True)
+            cmd.add_argument("--agent-commit", metavar="SHA", help="agent Git commit from build records")
+    compare = cmds.add_parser("compare", help="compare matched runs against the first run")
+    compare.add_argument("files", nargs="+", metavar="FILE",
+                         help="two or more completed runs, or globs expanded in sorted order")
+    export = cmds.add_parser("export", help="export completed runs to an offline dashboard")
+    export.add_argument("runs", nargs="+", type=Path)
+    export.add_argument("--output", type=Path, required=True)
+    export.add_argument("--slo", type=Path, help="policy YAML (default: packaged example)")
     serve = cmds.add_parser("serve", help="open the live and replay dashboard server")
     serve.add_argument("--runs-dir", type=Path, default=Path("runs"))
     serve.add_argument("--host", default="127.0.0.1")
@@ -64,12 +73,21 @@ def main(argv=None):
                 print(stream.name, file=sys.stderr, flush=True)
                 collect(args.target, start, stream, display)
             return 0
+        if args.command == "compare":
+            print(comparison(args.files))
+            return 0
+        if args.command == "export":
+            from .snapshot import export
+            export(args.runs, args.output, args.slo)
+            print(args.output)
+            return 0
         session = replay(args.run)
         checks = evaluate(session.start, session.terminal, load_policy(args.slo), load_baseline(args.baseline))
         if args.command == "report":
             if args.output.resolve() == args.run.resolve():
                 raise ValueError("choose a report path distinct from the source run")
-            args.output.write_text(certificate(session, checks, args.run), encoding="utf-8")
+            html = certificate(session, checks, args.run, args.agent_commit)
+            args.output.write_text(html, encoding="utf-8")
             print(args.output)
         else:
             for limit in checks:
