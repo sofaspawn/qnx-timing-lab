@@ -6,6 +6,8 @@ QNX Timing Lab (`qtl`) is a latency profiling and regression tool for QNX 8.0 an
 
 **[Download the offline dashboard](https://raw.githubusercontent.com/sofaspawn/qnx-timing-lab/main/evidence/linux/dashboard.html)** and open the saved HTML in a browser. If you see source text, use **Save link as**. The [dashboard](evidence/linux/dashboard.html) includes all four Linux recordings. No server or target is required.
 
+[Watch the host walkthrough](evidence/linux/walkthrough.mp4) · [Try the codelab](docs/TUTORIAL.md)
+
 ![Offline replay of the Linux timing measurements](evidence/linux/dashboard.png)
 
 **Verification status** — Linux measurements and host replay are available. The QNX 8.0 cross-build and target run remain unverified.
@@ -33,6 +35,18 @@ qtl compare evidence/linux/*inversion*.jsonl
 qtl check evidence/linux/*jitter*.jsonl --slo slo/default.yaml --baseline baselines/linux-stock.json
 qtl report evidence/linux/*jitter*.jsonl --output certificate.html --agent-commit 675d9088526ec4c5d1a94f93b8bfb01427d3ce56
 ```
+
+## Prepare a QNX 8.0 agent on the host
+
+The demo also builds `out/demo/qnx-x86_64.zip`. Create either source kit from the checkout without installing the SDK.
+
+```sh
+mkdir -p out/demo
+qtl qnx-kit --arch x86_64 --output out/demo/qnx-x86_64.zip
+qtl qnx-kit --arch aarch64 --output out/demo/qnx-aarch64.zip
+```
+
+Each ZIP contains the C sources, QNX backend, architecture-specific default Make target, IFS include, validation scripts and a SHA-256 manifest. Extract into an empty directory. On Linux, run `sha256sum -c SHA256SUMS` and `make -n` there to inspect the handoff. Compiling requires the licensed SDP. The package contains no vendor binaries or guest image.
 
 ## Optional live run on Linux
 
@@ -108,10 +122,10 @@ In a shell with the installed SDP 8.0 environment sourced, build with the `gcc_n
 scripts/qnx_build.sh x86_64
 ```
 
-See [QNX build and deployment notes](docs/QNX_NOTES.md) for the executable, image snippet and API references. Boot your configured QEMU image with `QTL_IMAGE_DIR=/path/to/image scripts/qemu_up.sh`, then start the deployed `qtl-agent` on its console. With the Python environment active on the host, run the following against the guest IP or forwarded port.
+On a provisioned runner, [configure the image startup and teardown hooks](docs/QNX_NOTES.md#unattended-qemu-validation). With the Python environment active, the following command builds, boots, captures measurements and stops the guest automatically.
 
 ```sh
-scripts/qnx_validate.sh HOST:7878
+scripts/qnx_ci.sh
 ```
 
 Validation saves the full jitter, IPC and paired inversion sessions plus a compact summary under `evidence/qnx/` after all four sessions complete. Linux CI runs the portable tests. See [QNX notes](docs/QNX_NOTES.md) for opt-in CI on a self-hosted runner with a licensed SDP and QEMU.

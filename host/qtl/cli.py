@@ -38,6 +38,10 @@ def parser():
     export.add_argument("runs", nargs="+", type=Path)
     export.add_argument("--output", type=Path, required=True)
     export.add_argument("--slo", type=Path, help="policy YAML (default: packaged example)")
+    kit = cmds.add_parser("qnx-kit", help="package QNX 8.0 agent sources from a QTL checkout")
+    kit.add_argument("--source", type=Path, default=Path("."))
+    kit.add_argument("--arch", choices=("x86_64", "aarch64"), default="x86_64")
+    kit.add_argument("--output", required=True, type=Path)
     serve = cmds.add_parser("serve", help="open the live and replay dashboard server")
     serve.add_argument("--runs-dir", type=Path, default=Path("runs"))
     serve.add_argument("--host", default="127.0.0.1")
@@ -57,6 +61,10 @@ def display(frame):
 def main(argv=None):
     args = parser().parse_args(argv)
     try:
+        if args.command == "qnx-kit":
+            from .kit import package
+            package(args.source, args.arch, args.output)
+            return 0
         if args.command == "serve":
             import uvicorn
             from .server.app import create_app

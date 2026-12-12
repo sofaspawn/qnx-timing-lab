@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 if [[ -x .venv/bin/qtl ]]; then export PATH="$PWD/.venv/bin:$PATH"; fi
 out=out/demo
 mkdir -p "$out"
+qtl qnx-kit --output "$out/qnx-x86_64.zip"
 baseline=baselines/linux-stock.json
 jitter=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["source"])' "$baseline")
 suite=${jitter%-jitter.jsonl}

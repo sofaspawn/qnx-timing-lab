@@ -6,16 +6,16 @@
 
 QNX Timing Lab helps developers investigate late wake-ups, slow IPC and lock contention. A C agent summarizes latency on the target. The Python host saves replayable sessions, compares priority inheritance settings and checks latency budgets in CI. A developer can share an interactive dashboard or a single-run HTML certificate with a reviewer who has no access to the target.
 
-The QNX 8.0 backend includes pulse timers and native message passing. The available recordings cover a Linux KVM guest. QNX cross-compilation, target execution and eligibility remain unconfirmed.
+The host command `qtl qnx-kit` packages the native agent, architecture-specific build plan, image include and validation tools for QNX 8.0. The QNX 8.0 backend includes pulse timers and native message passing. The available recordings cover a Linux KVM guest. QNX cross-compilation and target execution remain unverified. GitHub records the public repository creation date as 6 December 2026, within the [official submission period](https://qnx.devpost.com/rules). The rules allow tools running on a host that support QNX 8.0 software.
 
-## Demo script for the available Linux replay
+## [Recorded host walkthrough](../evidence/linux/walkthrough.mp4)
 
 | Time | Screen and narration |
 |---|---|
-| 0:00–0:20 | Open the offline dashboard. “How late did our timer wake up, and would CI catch a regression?” Identify the Linux guest and stress settings. |
-| 0:20–1:00 | Select jitter. Trace p99 and maximum through the run. Show the missed expirations and explain why a percentile budget can still pass. |
-| 1:00–1:40 | Run `qtl compare evidence/linux/*inversion*.jsonl`. Point to p999 with priority inheritance off and on. Explain that the high-priority thread was waiting for a mutex. |
-| 1:40–2:25 | Run `scripts/demo_run.sh`. Show the passing checks, then the deliberate failure using a stricter temporary reference. |
-| 2:25–2:50 | Open `out/demo/certificate.html`. Show the build revision, repository, Apache-2.0 license and codelab. |
+| 0:00–0:08 | Prepare a QNX 8.0 x86-64 agent kit on the host. Show the build target and IFS path. |
+| 0:08–0:14 | Introduce lock contention and the recorded Linux guest. |
+| 0:14–0:37 | Replay both priority inheritance settings together. Compare the high-priority thread’s wait at p99.9 and the distribution. |
+| 0:37–0:45 | Check jitter against its baseline. Halve a temporary reference and show the expected failure. |
+| 0:45–0:56 | Show the timing certificate, demo command, repository, license and codelab. |
 
-Before submitting, verify eligibility, validate the [QNX build and guest](QNX_NOTES.md), link real QNX logs and update the video to show the tool running on QNX. Add the public video URL once recorded.
+The recording uses real Linux traces and host output. A public YouTube link and final Devpost submission are outstanding. No QNX guest results are claimed.

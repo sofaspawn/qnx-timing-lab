@@ -20,6 +20,15 @@ scripts/demo_run.sh
 
 Look for `Regression detected as expected`. The demo checks the original jitter reference, then halves a temporary copy. The same recording now fails the stricter comparison. The committed baseline stays intact.
 
+The demo also creates a source kit for a QNX 8.0 runner. Inspect the exact x86-64 build command without an SDK.
+
+```sh
+unzip -o out/demo/qnx-x86_64.zip -d out/demo/kit
+make -C out/demo/kit -n
+```
+
+Look for `qcc -Vgcc_ntox86_64` and `platform/qnx/platform_qnx.c`. This is a build preview only.
+
 ## 3. Inspect jitter
 
 Open `out/demo/dashboard.html` in a browser and select jitter. Compare the p99 trace with the maximum. A single late wake-up can raise a window's maximum while barely moving its p99. The [full run](../evidence/linux/summary.txt) recorded two missed expirations.

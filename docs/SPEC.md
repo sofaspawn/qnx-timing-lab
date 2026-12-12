@@ -15,7 +15,9 @@ Stress level N starts N workers of each kind (CPU, memory touch, IPC traffic). L
 - `qtl run --target HOST[:PORT] --test jitter|ipc|inversion` streams windows and saves the session to a unique file under `runs/`. Options include `--period-us`, `--priority`, `--stress`, `--duration-s`, and inversion-only `--pi on|off`.
 - `qtl serve` presents live and recorded runs from the run directory.
 - `qtl check RUN.jsonl --slo slo/default.yaml [--baseline BASELINE.json]` evaluates a completed run. `qtl report RUN.jsonl --slo slo/default.yaml --output report.html` writes a self-contained timing certificate.
-- `qtl compare LEFT.jsonl RIGHT.jsonl` displays both targets, measurement settings and distributions (Phase 5).
+- `qtl compare LEFT.jsonl RIGHT.jsonl` displays both targets, measurement settings and distributions. Mixed suites group by test and keep PI modes separate across platforms.
+- `qtl export RUN... --output dashboard.html` bundles validated completed sessions for offline replay.
+- `qtl qnx-kit --arch x86_64|aarch64 --output kit.zip` packages the agent and its QNX 8.0 build and deployment files from the checkout.
 
 ## Verdict
 
