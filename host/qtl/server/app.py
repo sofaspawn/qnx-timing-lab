@@ -56,7 +56,7 @@ class RunReader:
                 message = str(exc)
         return {"id": path.name, "os": state.hello.get("os", "unknown"),
                 "arch": state.hello.get("arch", ""), "test": state.start.get("test", "unknown"),
-                "start": state.start, "terminal": terminal or None,
+                "hello": state.hello, "start": state.start, "terminal": terminal or None,
                 "status": status, "message": message, "verdict": verdict}
 
 
