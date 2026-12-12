@@ -1,12 +1,42 @@
 """Capture all four measurement configurations, then publish verified target logs."""
 import argparse
+import socket
 import subprocess
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from qtl.analyze import Session, decode
+from qtl.analyze import MAX_FRAME, Session, decode
+from qtl.client import endpoint
+from qtl.store import replay
+
+
+def verify_target(info, os_name):
+    if info["os"] != os_name or (os_name == "qnx" and not info["version"].startswith("8.")):
+        raise ValueError(f"unexpected target {info['os']} {info['version']}")
+
+
+def wait_for_agent(target, os_name, seconds):
+    address = endpoint(target)
+    deadline = time.monotonic() + seconds
+    while True:
+        try:
+            with socket.create_connection(address, timeout=2) as conn, conn.makefile("rb") as stream:
+                line = stream.readline(MAX_FRAME + 1)
+                if not line:
+                    raise ConnectionError("agent closed before hello")
+                session = Session()
+                session.accept(decode(line))
+                if not session.hello:
+                    raise ValueError("expected agent hello")
+                verify_target(session.hello, os_name)
+                return
+        except OSError as exc:
+            if time.monotonic() >= deadline:
+                raise TimeoutError(f"no agent hello from {target}: {exc}") from exc
+            time.sleep(1)
 
 
 def capture(os_name, target, duration, stress, dest):
@@ -26,14 +56,10 @@ def capture(os_name, target, duration, stress, dest):
                 cmd.extend(["--pi", mode])
             subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
             run, = run_dir.glob("*.jsonl")
-            session = Session()
-            with run.open("rb") as file:
-                for line in file:
-                    session.accept(decode(line))
-            result = session.completed()
+            session = replay(run)
+            result = session.terminal
             info = session.hello
-            if info["os"] != os_name or (os_name == "qnx" and not info["version"].startswith("8.")):
-                raise ValueError(f"unexpected target {info['os']} {info['version']}")
+            verify_target(info, os_name)
             name = f"run-{stamp}-{label}.jsonl"
             run.rename(staging / name)
             lines.append(f"{name}  {info['os']} {info['version']} {info['arch']} "
@@ -53,9 +79,12 @@ if __name__ == "__main__":
     p.add_argument("target")
     p.add_argument("--duration-s", type=int, default=30)
     p.add_argument("--stress", type=int, default=1)
+    p.add_argument("--wait-s", type=int, default=0, help="wait for a matching agent hello")
     p.add_argument("--out", type=Path)
     args = p.parse_args()
     try:
+        if args.wait_s:
+            wait_for_agent(args.target, args.os, args.wait_s)
         capture(args.os, args.target, args.duration_s, args.stress,
                 args.out or Path("evidence") / args.os)
     except (ValueError, OSError, subprocess.CalledProcessError) as exc:

@@ -1,5 +1,5 @@
 name: Linux verification
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
@@ -19,12 +19,59 @@ jobs:
           sudo build/linux/qtl-agent --bind 127.0.0.1 &
           agent=$!
           trap 'sudo kill "$agent" || true' EXIT
-          for i in {1..30}; do
-            if (echo > /dev/tcp/127.0.0.1/7878) 2>/dev/null; then break; fi
-            sleep 0.2
-          done
-          python scripts/validate_target.py linux localhost --duration-s 2 --out "$RUNNER_TEMP/qtl"
-      - name: Replay the recorded Linux jitter baseline
+          python scripts/validate_target.py linux localhost --wait-s 6 --duration-s 2 --out "$RUNNER_TEMP/qtl"
+      - name: Replay Linux jitter and prove regression detection
         run: |
           run=$(python -c 'import json; print(json.load(open("baselines/linux-stock.json"))["source"])')
           qtl check "$run" --baseline baselines/linux-stock.json
+          lowered="$RUNNER_TEMP/lowered.json"
+          python -c 'import json; b=json.load(open("baselines/linux-stock.json")); b["p999"] //= 2; print(json.dumps(b))' > "$lowered"
+          status=0
+          qtl check "$run" --baseline "$lowered" > "$RUNNER_TEMP/regression.txt" || status=$?
+          cat "$RUNNER_TEMP/regression.txt"
+          test "$status" -eq 1
+          grep -q '^FAIL baseline p999 ' "$RUNNER_TEMP/regression.txt"
+      - name: Replay recorded QNX baselines when available
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess
+          from qtl.slo import load_baseline
+          from qtl.store import replay
+
+          baselines = sorted(Path("baselines").glob("qnx-*.json"))
+          if not baselines:
+              print("No recorded QNX baselines yet")
+          for path in baselines:
+              baseline = load_baseline(path)
+              source = Path(baseline["source"]).resolve()
+              source.relative_to(Path("evidence/qnx").resolve())
+              run = replay(source)
+              if (run.hello["os"] != "qnx" or not run.hello["version"].startswith("8.")
+                      or run.terminal["p999"] != baseline["p999"]):
+                  raise ValueError(f"{path} does not match recorded QNX 8 evidence")
+              subprocess.run(["qtl", "check", source, "--baseline", path], check=True)
+          PY
+
+  qnx:
+    if: >-
+      vars.QTL_QNX_CI == 'true' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: [self-hosted, linux, x64, qnx-8]
+    timeout-minutes: 15
+    concurrency: qnx-guest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Cross-build, boot and measure QNX 8
+        run: |
+          python3 -m venv "$RUNNER_TEMP/qtl-venv"
+          source "$RUNNER_TEMP/qtl-venv/bin/activate"
+          python -m pip install .
+          scripts/qnx_ci.sh "$RUNNER_TEMP/qnx"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qnx-x86_64-${{ github.sha }}
+          path: ${{ runner.temp }}/qnx
+          if-no-files-found: error
