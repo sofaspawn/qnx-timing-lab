@@ -16,3 +16,8 @@
 - Four full release traces, kernel configuration, build identity and an offline jitter certificate are in evidence/linux/. Replay passed the recorded baseline and rejected a deliberately lowered baseline.
 - The QNX 8.0 backend, x86-64/AArch64 build targets, image snippet and validation script are ready for the licensed SDP. Only the make recipes were dry-run. L1 and L2 are pending.
 - After L1, boot the configured QNX guest, run the validation script, and review evidence/qnx/summary.txt. QNX comparisons, submission assets and QNX baseline CI await real target evidence.
+
+## Host-only delivery
+- The hands-off requirement replaces the manual QNX gate for host development. No SDP or target was found. L1 and L2 remain unverified.
+- Wire v1 and platform contracts remain frozen. Use recorded Linux sessions for offline replay and keep QNX claims separate.
+- Public repository creation timestamp from GitHub is 2026-12-06T18:02:00Z. Eligibility dates are unconfirmed.
