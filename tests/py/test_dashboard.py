@@ -77,6 +77,8 @@ def test_offline_comparison_and_playback():
     harness = """
     const assert = require("node:assert/strict");
     const nodes = new Map();
+    // A fractional real clock can round the exact 500 ms window boundary down.
+    const performance = {now: () => 100};
     function node(id) {
       if (!nodes.has(id)) nodes.set(id, {
         value: "", options: [], style: {},

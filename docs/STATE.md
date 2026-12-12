@@ -38,3 +38,6 @@
 - The official Devpost rules include host-based tools. The repository creation date falls within 2 November to 15 December 2026. Other eligibility criteria remain unconfirmed.
 - Generated the offline dashboard, screenshot, certificate and host video from the four recorded Linux traces. No QNX measurements have been added.
 - Extracted QNX 8.0 source kits pass manifest checks and make dry runs on both architectures. All 28 Python tests and C tests passed. These checks do not establish L1 or L2.
+- Hosted CI exposed a nondeterministic test boundary when subtracting fractional JavaScript timestamps.
+- The offline playback test now supplies a deterministic clock to hit the first window exactly.
+- The full local suite passed again. Dashboard behavior and recorded data are unchanged.
